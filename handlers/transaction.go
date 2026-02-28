@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"oneone-backend/database"
 	"oneone-backend/models"
+	"oneone-backend/realtime"
 	"oneone-backend/utils"
 	"time"
 
@@ -44,15 +45,6 @@ func CreateTransaction(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"code":    1001,
 			"message": "参数错误",
-			"data":    nil,
-		})
-		return
-	}
-
-	if req.Amount < 0.01 || req.Amount > 100000 {
-		c.JSON(http.StatusOK, gin.H{
-			"code":    3002,
-			"message": "金额无效",
 			"data":    nil,
 		})
 		return
@@ -133,6 +125,8 @@ func CreateTransaction(c *gin.Context) {
 			Update("last_active_at", time.Now()).Error; err != nil {
 			return err
 		}
+
+		realtime.GetHub().BroadcastRoomUpdate(req.RoomID, "transaction_created")
 
 		c.JSON(http.StatusOK, gin.H{
 			"code":    0,

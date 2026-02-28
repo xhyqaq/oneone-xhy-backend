@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"oneone-backend/database"
 	"oneone-backend/models"
+	"oneone-backend/realtime"
 	"oneone-backend/utils"
 	"time"
 
@@ -118,6 +119,8 @@ func CreateSettlement(c *gin.Context) {
 		"status":   2,
 		"ended_at": &now,
 	})
+
+	realtime.GetHub().BroadcastRoomUpdate(roomID, "settlement_created")
 
 	c.JSON(http.StatusOK, gin.H{
 		"code":    0,

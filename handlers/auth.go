@@ -167,3 +167,28 @@ func UpdateProfile(c *gin.Context) {
 		"data":    nil,
 	})
 }
+
+func GetProfile(c *gin.Context) {
+	userID := c.GetString("userID")
+	db := database.GetDB()
+
+	var user models.User
+	if err := db.Where("id = ?", userID).First(&user).Error; err != nil {
+		c.JSON(http.StatusOK, gin.H{
+			"code":    1002,
+			"message": "用户不存在",
+			"data":    nil,
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    0,
+		"message": "success",
+		"data": gin.H{
+			"userId":    user.ID,
+			"nickname":  user.Nickname,
+			"avatarUrl": user.AvatarURL,
+		},
+	})
+}

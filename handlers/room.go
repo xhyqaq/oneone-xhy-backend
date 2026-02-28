@@ -2,9 +2,11 @@ package handlers
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"oneone-backend/database"
 	"oneone-backend/models"
+	"oneone-backend/realtime"
 	"oneone-backend/utils"
 	"time"
 
@@ -250,6 +252,7 @@ func JoinRoom(c *gin.Context) {
 	}
 
 	db.Model(&room).Update("last_active_at", time.Now())
+	realtime.GetHub().BroadcastRoomUpdate(room.ID, "member_joined")
 
 	c.JSON(http.StatusOK, gin.H{
 		"code":    0,
@@ -325,10 +328,45 @@ func ExitRoom(c *gin.Context) {
 		return
 	}
 
+	realtime.GetHub().BroadcastRoomUpdate(roomID, "member_left")
+
 	c.JSON(http.StatusOK, gin.H{
 		"code":    0,
 		"message": "success",
 		"data":    nil,
+	})
+}
+
+func GetActiveRoom(c *gin.Context) {
+	userID := c.GetString("userID")
+	db := database.GetDB()
+
+	activeRoom, err := findUserActiveRoom(db, userID)
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{
+			"code":    9999,
+			"message": "查询房间失败",
+			"data":    nil,
+		})
+		return
+	}
+
+	if activeRoom == nil {
+		c.JSON(http.StatusOK, gin.H{
+			"code":    0,
+			"message": "success",
+			"data":    nil,
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    0,
+		"message": "success",
+		"data": gin.H{
+			"roomId":   activeRoom.ID,
+			"roomCode": activeRoom.RoomCode,
+		},
 	})
 }
 
@@ -347,13 +385,14 @@ func GetRoomQRCode(c *gin.Context) {
 	}
 
 	scene := roomID + "_" + room.RoomCode
-	page := "pages/room/room"
+	page := ""
 
 	qrCodeData, err := utils.GenerateQRCode(scene, page)
 	if err != nil {
+		log.Printf("[GetRoomQRCode] generate failed roomID=%s scene=%s err=%v", roomID, scene, err)
 		c.JSON(http.StatusOK, gin.H{
 			"code":    9999,
-			"message": "生成小程序码失败",
+			"message": "生成小程序码失败: " + err.Error(),
 			"data":    nil,
 		})
 		return

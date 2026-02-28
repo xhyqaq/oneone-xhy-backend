@@ -32,6 +32,7 @@ func main() {
 		auth := api.Group("/auth")
 		{
 			auth.POST("/login", handlers.Login)
+			auth.GET("/profile", middleware.AuthMiddleware(), handlers.GetProfile)
 			auth.PUT("/nickname", middleware.AuthMiddleware(), handlers.UpdateNickname)
 			auth.PUT("/profile", middleware.AuthMiddleware(), handlers.UpdateProfile)
 		}
@@ -41,6 +42,7 @@ func main() {
 		{
 			rooms.POST("", handlers.CreateRoom)
 			rooms.POST("/join", handlers.JoinRoom)
+			rooms.GET("/active", handlers.GetActiveRoom)
 			rooms.GET("/:id", handlers.GetRoom)
 			rooms.GET("/:id/qrcode", handlers.GetRoomQRCode)
 			rooms.POST("/:id/exit", handlers.ExitRoom)
@@ -67,6 +69,8 @@ func main() {
 			history.GET("/rooms/:id/transactions", handlers.GetHistoryRoomTransactions)
 		}
 	}
+
+	r.GET("/ws/rooms/:id", handlers.RoomWS)
 
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{

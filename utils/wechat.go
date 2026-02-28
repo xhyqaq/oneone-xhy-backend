@@ -99,7 +99,7 @@ func GetAccessToken() (string, error) {
 	}
 
 	if tokenResp.ErrCode != 0 {
-		return "", fmt.Errorf("wechat api error: %s", tokenResp.ErrMsg)
+		return "", fmt.Errorf("wechat api error: code=%d, msg=%s", tokenResp.ErrCode, tokenResp.ErrMsg)
 	}
 
 	// 缓存 token
@@ -119,9 +119,12 @@ func GenerateQRCode(scene, page string) ([]byte, error) {
 	url := fmt.Sprintf("https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=%s", accessToken)
 
 	requestBody := map[string]interface{}{
-		"scene": scene,
-		"page":  page,
-		"width": 280,
+		"scene":      scene,
+		"width":      280,
+		"check_path": false,
+	}
+	if page != "" {
+		requestBody["page"] = page
 	}
 
 	jsonData, err := json.Marshal(requestBody)
@@ -146,7 +149,7 @@ func GenerateQRCode(scene, page string) ([]byte, error) {
 		ErrMsg  string `json:"errmsg"`
 	}
 	if err := json.Unmarshal(body, &errResp); err == nil && errResp.ErrCode != 0 {
-		return nil, fmt.Errorf("wechat api error: %s", errResp.ErrMsg)
+		return nil, fmt.Errorf("wechat api error: code=%d, msg=%s", errResp.ErrCode, errResp.ErrMsg)
 	}
 
 	return body, nil
